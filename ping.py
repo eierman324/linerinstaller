@@ -1,7 +1,8 @@
-"""Mini-Test: antwortet auf http://127.0.0.1:8920/ping, damit die Testseite
-(HTTPS) prüfen kann, ob Safari sie a-Shell erreichen lässt. Hält a-Shell mit
-stummem Audio wach (kopiert aus liner_ipa/installer/siboot/awake.py).
-Start in a-Shell: python ping.py"""
+"""Mini test: serves the installer page itself at http://127.0.0.1:8920/
+(an HTTPS page may not fetch 127.0.0.1: mixed content), with /ping and /vpn
+(loopback to lockdownd at 10.7.0.1:62078). Keeps a-Shell awake with silent
+audio (copied from liner_ipa/installer/siboot/awake.py).
+Run in a-Shell: python ping.py"""
 
 
 import ctypes
@@ -177,30 +178,74 @@ def hold():
 
 
 import http.server
+import json
+import socket
 
 PORT = 8920
 
+PAGE = """<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Liner Installer</title>
+<style>
+ body { font: 17px -apple-system, system-ui, sans-serif; margin: 24px; max-width: 560px; }
+ .box { padding: 14px; border-radius: 10px; background: #eee; margin: 12px 0; }
+ .ok { background: #d8f5d8; } .bad { background: #fbe0e0; }
+ button { font: inherit; padding: 12px 16px; width: 100%; border-radius: 10px; border: 1px solid #888; background: #f2f2f2; }
+</style></head><body>
+<h1>Liner Installer</h1>
+<div class="box ok">This page is served by a-Shell.</div>
+<div id="ping" class="box">ping …</div>
+<div id="vpn" class="box">Loopback VPN …</div>
+<button onclick="check()">Check again</button>
+<script>
+async function check() {
+  const ping = document.getElementById('ping'), vpn = document.getElementById('vpn');
+  try { ping.textContent = 'ping: ' + await (await fetch('/ping', {cache: 'no-store'})).text(); ping.className = 'box ok'; }
+  catch (e) { ping.textContent = 'ping: ' + e.message; ping.className = 'box bad'; }
+  try {
+    const on = (await (await fetch('/vpn', {cache: 'no-store'})).json()).on;
+    vpn.textContent = on ? 'Loopback VPN on (10.7.0.1:62078 reachable)' : 'Loopback VPN off: turn on “Liner Loopback” in WireGuard';
+    vpn.className = 'box ' + (on ? 'ok' : 'bad');
+  } catch (e) { vpn.textContent = 'VPN check: ' + e.message; vpn.className = 'box bad'; }
+}
+check();
+</script></body></html>
+"""
+
+
+def vpn_on():
+    """lockdownd over the loopback: only works if 10.7.0.1 leads back to this iPhone."""
+    try:
+        socket.create_connection(("10.7.0.1", 62078), timeout=1).close()
+        return True
+    except OSError:
+        return False
+
 
 class Ping(http.server.BaseHTTPRequestHandler):
-    def _head(self, code):
+    def _send(self, code, kind, body):
         self.send_response(code)
-        self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, OPTIONS")
-        self.send_header("Access-Control-Allow-Headers", "*")
-        self.send_header("Content-Type", "text/plain")
+        self.send_header("Content-Type", kind)
+        self.send_header("Cache-Control", "no-store")
         self.end_headers()
-
-    def do_OPTIONS(self):
-        self._head(204)
+        self.wfile.write(body)
 
     def do_GET(self):
-        self._head(200 if self.path.startswith("/ping") else 404)
-        self.wfile.write(b"pong")
+        path = self.path.split("?")[0]
+        if path == "/":
+            self._send(200, "text/html; charset=utf-8", PAGE.encode())
+        elif path == "/ping":
+            self._send(200, "text/plain", b"pong")
+        elif path == "/vpn":
+            self._send(200, "application/json", json.dumps({"on": vpn_on()}).encode())
+        else:
+            self._send(404, "text/plain", b"not found")
 
 
 if __name__ == "__main__":
     release = hold()
-    print("linerinstaller ping: http://127.0.0.1:%d/ping (Ctrl-C beendet)" % PORT)
+    print("linerinstaller: http://127.0.0.1:%d/ (Ctrl-C to stop)" % PORT)
     try:
         http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Ping).serve_forever()
     except KeyboardInterrupt:

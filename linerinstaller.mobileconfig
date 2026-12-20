@@ -5,7 +5,7 @@
 	<key>PayloadDisplayName</key>
 	<string>Liner Installer</string>
 	<key>PayloadDescription</key>
-	<string>Web-App „Liner Installer“ auf dem Home-Bildschirm und der WireGuard-Loopback (10.7.0.1 zurück aufs iPhone).</string>
+	<string>“Liner Installer” web app on the Home Screen and the WireGuard loopback (10.7.0.1 back to this iPhone).</string>
 	<key>PayloadType</key>
 	<string>Configuration</string>
 	<key>PayloadVersion</key>
