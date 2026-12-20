@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Liner Installer – Mini Test</title>
+<title>Liner Installer</title>
 <style>
   body { font: 17px -apple-system, system-ui, sans-serif; margin: 24px; max-width: 560px; }
   button, .btn { display: block; box-sizing: border-box; text-align: center; text-decoration: none; color: inherit;
@@ -12,33 +12,27 @@
 </style>
 </head>
 <body>
-<h1>Mini Test</h1>
-<p><a href="linerinstaller.mobileconfig">Install profile</a> (web app + WireGuard loopback)</p>
+<h1>Liner Installer</h1>
 
-<p>Starts the installer in a-Shell. a-Shell then reopens this web app, which jumps to a-Shell's page (<code>http://127.0.0.1:8920</code>).</p>
+<h2>1. Install the profile</h2>
+<p>Adds the “Liner Installer” app to your Home Screen and the WireGuard loopback tunnel.</p>
+<a class="btn" href="linerinstaller.mobileconfig">Install profile</a>
+
+<h2>2. Start a-Shell</h2>
 <button id="mini">Start in a-Shell mini</button>
 <button id="plus">Start in a-Shell</button>
-<a class="btn" href="http://127.0.0.1:8920/">a-Shell is already running: open installer</a>
-
 <p>If the button doesn't start anything, type this in a-Shell:</p>
 <p><code id="cmd"></code></p>
 
-<script>
-// An HTTPS page may not fetch http://127.0.0.1 (mixed content); navigating there works.
-const LOCAL = 'http://127.0.0.1:8920/';
-// a-Shell opens BACK once its server runs: back into this web app, which then jumps on (?go).
-const BACK = `webapp://${location.host}${location.pathname}?go`;
-const cmd = `python -c "BACK='${BACK}';import urllib.request as u;exec(u.urlopen('${new URL('ping.py', location.href)}').read())"`;
-document.getElementById('cmd').textContent = cmd;
-if (new URLSearchParams(location.search).has('go')) location.replace(LOCAL);
+<h2>3. Open “Liner Installer”</h2>
+<p>Open it from your Home Screen while a-Shell is running. The first time, it needs a-Shell running to save itself for later.</p>
 
-let started = false;
-function start(scheme) { started = true; location.href = scheme + encodeURIComponent(cmd); }
+<script>
+const cmd = `python -c "import urllib.request as u;exec(u.urlopen('${new URL('ping.py', location.href)}').read())"`;
+document.getElementById('cmd').textContent = cmd;
+const start = scheme => { location.href = scheme + encodeURIComponent(cmd); };
 document.getElementById('mini').onclick = () => start('ashellmini://');
 document.getElementById('plus').onclick = () => start('ashellplus://');
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && started) setTimeout(() => { location.href = LOCAL; }, 500);
-});
 </script>
 </body>
 </html>

@@ -178,40 +178,82 @@ def hold():
 
 
 import http.server
-import os
 import json
 import socket
 
 PORT = 8920
+# Where a-Shell gets this file when the page starts it again.
+SOURCE = "https://eierman324.github.io/linerinstaller/ping.py"
+START = "python -c \"import urllib.request as u;exec(u.urlopen('%s').read())\"" % SOURCE
 
 PAGE = """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <title>Liner Installer</title>
 <style>
  body { font: 17px -apple-system, system-ui, sans-serif; margin: 24px; max-width: 560px; }
  .box { padding: 14px; border-radius: 10px; background: #eee; margin: 12px 0; }
  .ok { background: #d8f5d8; } .bad { background: #fbe0e0; }
- button { font: inherit; padding: 12px 16px; width: 100%; border-radius: 10px; border: 1px solid #888; background: #f2f2f2; }
+ button { font: inherit; padding: 12px 16px; margin: 6px 0; width: 100%; border-radius: 10px; border: 1px solid #888; background: #f2f2f2; }
+ [hidden] { display: none; }
 </style></head><body>
 <h1>Liner Installer</h1>
-<div class="box ok">This page is served by a-Shell.</div>
-<div id="ping" class="box">ping …</div>
-<div id="vpn" class="box">Loopback VPN …</div>
-<button onclick="check()">Check again</button>
+<div id="offline" hidden>
+  <div class="box bad">a-Shell is not running.</div>
+  <button onclick="start('ashellmini://')">Start in a-Shell mini</button>
+  <button onclick="start('ashellplus://')">Start in a-Shell</button>
+  <p>Then tap <b>◀</b> in the top-left corner to come back here.</p>
+</div>
+<div id="online" hidden>
+  <div class="box ok">a-Shell is running.</div>
+  <div id="vpn" class="box">Loopback VPN …</div>
+  <button onclick="check()">Check again</button>
+</div>
+<div id="sw" class="box">Offline cache …</div>
 <script>
+const START = __START__;
+function start(scheme) { location.href = scheme + encodeURIComponent(START); }
+
 async function check() {
-  const ping = document.getElementById('ping'), vpn = document.getElementById('vpn');
-  try { ping.textContent = 'ping: ' + await (await fetch('/ping', {cache: 'no-store'})).text(); ping.className = 'box ok'; }
-  catch (e) { ping.textContent = 'ping: ' + e.message; ping.className = 'box bad'; }
+  let up = false;
+  try { up = (await (await fetch('/ping', {cache: 'no-store'})).text()) === 'pong'; } catch (e) {}
+  document.getElementById('offline').hidden = up;
+  document.getElementById('online').hidden = !up;
+  if (!up) return;
+  const vpn = document.getElementById('vpn');
   try {
     const on = (await (await fetch('/vpn', {cache: 'no-store'})).json()).on;
     vpn.textContent = on ? 'Loopback VPN on (10.7.0.1:62078 reachable)' : 'Loopback VPN off: turn on “Liner Loopback” in WireGuard';
     vpn.className = 'box ' + (on ? 'ok' : 'bad');
   } catch (e) { vpn.textContent = 'VPN check: ' + e.message; vpn.className = 'box bad'; }
 }
+
+// The service worker keeps this page, so it still opens while a-Shell is not running.
+const sw = document.getElementById('sw');
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('/sw.js')
+    .then(() => navigator.serviceWorker.ready)
+    .then(() => { sw.textContent = 'Offline cache ready'; sw.className = 'box ok'; })
+    .catch(e => { sw.textContent = 'Offline cache failed: ' + e.message; sw.className = 'box bad'; });
+} else { sw.textContent = 'Offline cache not supported here'; sw.className = 'box bad'; }
+
 check();
+document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
 </script></body></html>
+""".replace("__START__", json.dumps(START))
+
+SW = """const CACHE = 'linerinstaller-1';
+self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.add('/'))); self.skipWaiting(); });
+self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch', e => {
+  if (e.request.mode !== 'navigate') return;
+  // Network first (a fresh page while a-Shell runs), the kept page when it does not.
+  e.respondWith(fetch(e.request).then(r => {
+    if (new URL(e.request.url).pathname === '/' && r.ok) { const copy = r.clone(); caches.open(CACHE).then(c => c.put('/', copy)); }
+    return r;
+  }).catch(() => caches.match('/')));
+});
 """
 
 
@@ -229,6 +271,7 @@ class Ping(http.server.BaseHTTPRequestHandler):
         self.send_response(code)
         self.send_header("Content-Type", kind)
         self.send_header("Cache-Control", "no-store")
+        self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         self.wfile.write(body)
 
@@ -236,19 +279,14 @@ class Ping(http.server.BaseHTTPRequestHandler):
         path = self.path.split("?")[0]
         if path == "/":
             self._send(200, "text/html; charset=utf-8", PAGE.encode())
+        elif path == "/sw.js":
+            self._send(200, "text/javascript", SW.encode())
         elif path == "/ping":
             self._send(200, "text/plain", b"pong")
         elif path == "/vpn":
             self._send(200, "application/json", json.dumps({"on": vpn_on()}).encode())
         else:
             self._send(404, "text/plain", b"not found")
-
-
-def go_back():
-    """The start page sets BACK (webapp://…) before exec: a-Shell's openurl takes the user back to the web app."""
-    back = globals().get("BACK")
-    if back:
-        print("openurl %s -> exit code %s" % (back, os.system("openurl '%s'" % back)))
 
 
 def running():
@@ -262,12 +300,11 @@ def running():
 if __name__ == "__main__":
     if running():
         print("linerinstaller: already running on http://127.0.0.1:%d/" % PORT)
-        go_back()
     else:
         server = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Ping)
         release = hold()
         print("linerinstaller: http://127.0.0.1:%d/ (Ctrl-C to stop)" % PORT)
-        go_back()
+        print('Now open "Liner Installer" from your Home Screen, or tap the back link in the top-left corner.')
         try:
             server.serve_forever()
         except KeyboardInterrupt:

@@ -32,7 +32,7 @@
 			<key>Label</key>
 			<string>Liner Installer</string>
 			<key>URL</key>
-			<string>https://eierman324.github.io/linerinstaller/</string>
+			<string>http://127.0.0.1:8920/</string>
 			<key>FullScreen</key>
 			<true/>
 			<key>IsRemovable</key>
