@@ -178,6 +178,7 @@ def hold():
 
 
 import http.server
+import os
 import json
 import socket
 
@@ -246,8 +247,13 @@ class Ping(http.server.BaseHTTPRequestHandler):
 if __name__ == "__main__":
     release = hold()
     print("linerinstaller: http://127.0.0.1:%d/ (Ctrl-C to stop)" % PORT)
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Ping)
+    # The start page sets BACK (webapp://…) before exec: a-Shell's openurl takes the user back to the web app.
+    back = globals().get("BACK")
+    if back:
+        os.system("openurl '%s'" % back)
     try:
-        http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Ping).serve_forever()
+        server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:

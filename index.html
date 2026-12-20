@@ -15,7 +15,7 @@
 <h1>Mini Test</h1>
 <p><a href="linerinstaller.mobileconfig">Install profile</a> (web app + WireGuard loopback)</p>
 
-<p>Starts the installer in a-Shell. Then switch back here and the page jumps to a-Shell (<code>http://127.0.0.1:8920</code>).</p>
+<p>Starts the installer in a-Shell. a-Shell then reopens this web app, which jumps to a-Shell's page (<code>http://127.0.0.1:8920</code>).</p>
 <button id="mini">Start in a-Shell mini</button>
 <button id="plus">Start in a-Shell</button>
 <a class="btn" href="http://127.0.0.1:8920/">a-Shell is already running: open installer</a>
@@ -26,8 +26,11 @@
 <script>
 // An HTTPS page may not fetch http://127.0.0.1 (mixed content); navigating there works.
 const LOCAL = 'http://127.0.0.1:8920/';
-const cmd = `python -c "import urllib.request as u;exec(u.urlopen('${new URL('ping.py', location.href)}').read())"`;
+// a-Shell opens BACK once its server runs: back into this web app, which then jumps on (?go).
+const BACK = `webapp://${location.host}${location.pathname}?go`;
+const cmd = `python -c "BACK='${BACK}';import urllib.request as u;exec(u.urlopen('${new URL('ping.py', location.href)}').read())"`;
 document.getElementById('cmd').textContent = cmd;
+if (new URLSearchParams(location.search).has('go')) location.replace(LOCAL);
 
 let started = false;
 function start(scheme) { started = true; location.href = scheme + encodeURIComponent(cmd); }
