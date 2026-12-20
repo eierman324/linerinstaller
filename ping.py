@@ -244,17 +244,33 @@ class Ping(http.server.BaseHTTPRequestHandler):
             self._send(404, "text/plain", b"not found")
 
 
-if __name__ == "__main__":
-    release = hold()
-    print("linerinstaller: http://127.0.0.1:%d/ (Ctrl-C to stop)" % PORT)
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Ping)
-    # The start page sets BACK (webapp://…) before exec: a-Shell's openurl takes the user back to the web app.
+def go_back():
+    """The start page sets BACK (webapp://…) before exec: a-Shell's openurl takes the user back to the web app."""
     back = globals().get("BACK")
     if back:
-        os.system("openurl '%s'" % back)
+        print("openurl %s -> exit code %s" % (back, os.system("openurl '%s'" % back)))
+
+
+def running():
     try:
-        server.serve_forever()
-    except KeyboardInterrupt:
-        pass
-    finally:
-        release()
+        socket.create_connection(("127.0.0.1", PORT), timeout=1).close()
+        return True
+    except OSError:
+        return False
+
+
+if __name__ == "__main__":
+    if running():
+        print("linerinstaller: already running on http://127.0.0.1:%d/" % PORT)
+        go_back()
+    else:
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", PORT), Ping)
+        release = hold()
+        print("linerinstaller: http://127.0.0.1:%d/ (Ctrl-C to stop)" % PORT)
+        go_back()
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            release()
