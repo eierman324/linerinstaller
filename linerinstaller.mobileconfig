@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>PayloadDisplayName</key>
+	<string>Liner Installer</string>
+	<key>PayloadDescription</key>
+	<string>Web-App „Liner Installer“ auf dem Home-Bildschirm und der WireGuard-Loopback (10.7.0.1 zurück aufs iPhone).</string>
+	<key>PayloadType</key>
+	<string>Configuration</string>
+	<key>PayloadVersion</key>
+	<integer>1</integer>
+	<key>PayloadIdentifier</key>
+	<string>io.github.eierman324.linerinstaller</string>
+	<key>PayloadUUID</key>
+	<string>5A89D872-CD5E-4068-9973-2FE907BF959A</string>
+	<key>PayloadRemovalDisallowed</key>
+	<false/>
+	<key>PayloadContent</key>
+	<array>
+		<dict>
+			<key>PayloadDisplayName</key>
+			<string>Liner Installer</string>
+			<key>PayloadType</key>
+			<string>com.apple.webClip.managed</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>PayloadIdentifier</key>
+			<string>io.github.eierman324.linerinstaller.webclip</string>
+			<key>PayloadUUID</key>
+			<string>4737EB4A-1D71-4625-97AC-80BE33B298B3</string>
+			<key>Label</key>
+			<string>Liner Installer</string>
+			<key>URL</key>
+			<string>https://eierman324.github.io/linerinstaller/</string>
+			<key>FullScreen</key>
+			<true/>
+			<key>IsRemovable</key>
+			<true/>
+		</dict>
+		<dict>
+			<key>PayloadDisplayName</key>
+			<string>VPN</string>
+			<key>PayloadType</key>
+			<string>com.apple.vpn.managed</string>
+			<key>PayloadVersion</key>
+			<integer>1</integer>
+			<key>PayloadIdentifier</key>
+			<string>io.github.eierman324.linerinstaller.loopback</string>
+			<key>PayloadUUID</key>
+			<string>E774B24A-C104-4450-8C71-6036D53403CF</string>
+			<key>UserDefinedName</key>
+			<string>Liner Loopback</string>
+			<key>VPNType</key>
+			<string>VPN</string>
+			<key>VPNSubType</key>
+			<string>com.wireguard.ios</string>
+			<key>VendorConfig</key>
+			<dict>
+				<key>WgQuickConfig</key>
+				<string>[Interface]
+PrivateKey = AIIeeUDvk3NeAFJ9BWCQvPJize/9WZibMnGJ/0rt5k4=
+Address = 10.7.0.10/24
+
+[Peer]
+PublicKey = kHDoekeYhBvfW9a9UQ+UCmpbG423eejTjcjW+DT+JF0=
+AllowedIPs = 10.7.0.1/32
+Endpoint = 127.0.0.1:51820
+</string>
+			</dict>
+			<key>VPN</key>
+			<dict>
+				<key>RemoteAddress</key>
+				<string>127.0.0.1:51820</string>
+				<key>AuthenticationMethod</key>
+				<string>Password</string>
+			</dict>
+		</dict>
+	</array>
+</dict>
+</plist>
