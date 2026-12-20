@@ -27,7 +27,7 @@
 
 <script>
 const PORT = 8920;
-const cmd = `python -c "import urllib.request as u;exec(u.urlopen('${location.origin}/ping.py').read())"`;
+const cmd = `python -c "import urllib.request as u;exec(u.urlopen('${new URL('ping.py', location.href)}').read())"`;
 document.getElementById('cmd').textContent = cmd;
 const status = document.getElementById('status');
 
